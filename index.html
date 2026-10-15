@@ -409,7 +409,7 @@ async function pendAcid(safra) {
 // (mesma regra de vencimento da tela e da visão emerg_ip)
 // ─────────────────────────────────────────────────────────────
 async function pendEmerg(safra) {
-  const [rl, ra] = await Promise.all([sb.from('emerg_locais').select('id,frequencia,inicio_mes,ativo,quantidade'), sb.from('emerg_avaliacoes').select('local_id,mes,qtd_operacional,qtd_om')]);
+  const [rl, ra] = await Promise.all([sb.from('emerg_locais').select('id,frequencia,inicio_mes,ativo,quantidade'), sb.from('emerg_avaliacoes').select('local_id,mes,qtd_avaliada,qtd_operacional,qtd_om')]);
   if (rl.error || ra.error) throw (rl.error || ra.error);
   const locais = (rl.data || []).filter(l => l.ativo), avs = ra.data || [];
   if (!locais.length) { pinta('c-emerg', [{ info: 'Nenhum local cadastrado ainda.' }]); return; }
@@ -425,6 +425,8 @@ async function pendEmerg(safra) {
   if (!venc.length) itens.push({ n: 0, txt: 'avaliações vencendo neste mês', tipo: 'neutro' });
   else itens.push({ n: `${feitos}/${venc.length}`, txt: 'avaliações do mês registradas', tipo: feitos >= venc.length ? 'ok' : 'atencao' });
   if (atrasados) itens.push({ n: atrasados, txt: plural(atrasados, 'avaliação de meses anteriores não registrada', 'avaliações de meses anteriores não registradas'), tipo: 'alerta' });
+  const semOM = avs.reduce((t, a) => t + Math.max(0, (a.qtd_avaliada || 0) - (a.qtd_operacional || 0) - (a.qtd_om || 0)), 0);
+  if (semOM) itens.push({ n: semOM, txt: plural(semOM, 'equipamento reprovado aguardando OS da área', 'equipamentos reprovados aguardando OS da área'), tipo: 'alerta' });
   pinta('c-emerg', itens, `Mês de ${nomeMes(hojeMes)}`);
 }
 
