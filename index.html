@@ -81,6 +81,19 @@ main{max-width:1180px;margin:0 auto;padding:26px 24px 60px}
 body.bloqueado main, body.bloqueado footer{visibility:hidden}
 footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;font-size:12px;color:var(--muted)}
 
+/* Dashboards */
+.btn.sec{background:#fff;color:var(--verde);border:1px solid var(--verde)}
+.btn.sec:hover{background:var(--lima-suave)}
+.card .tag{display:inline-block;background:var(--lima-suave);color:var(--verde);border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;margin-bottom:6px}
+#visor{position:fixed;inset:0;z-index:50;background:var(--fundo);display:flex;flex-direction:column}
+#visor[hidden]{display:none}
+#visor .barra{background:var(--verde);color:#fff;border-bottom:4px solid var(--lima);display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+#visor .barra h2{margin:0 auto 0 0;font-family:'Barlow Condensed',sans-serif;font-size:22px;line-height:1.1}
+#visor .barra a,#visor .barra button{background:none;border:1px solid #2F7F60;color:#fff;border-radius:6px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+#visor .barra a:hover,#visor .barra button:hover{background:var(--verde-2)}
+#visor iframe{flex:1;width:100%;border:0;background:#fff}
+body.visor-aberto{overflow:hidden}
+
 @media (max-width:560px){
   .topo .periodo{margin-left:0;text-align:left}
   .cards{grid-template-columns:1fr}
@@ -132,6 +145,25 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;font-size:12px;color:v
 
 <main>
   <div id="aviso"></div>
+
+  <section class="grupo">
+    <h2>Dashboards</h2>
+    <p class="quem">Painéis de análise para acompanhar a Auditoria e as Inspeções. Atualizados todo dia pela manhã, direto do WeCheck.</p>
+    <div class="cards">
+      <article class="card" id="c-qualimetria">
+        <div class="cab"><span class="tag">Auditoria</span><h3>Qualimetria</h3>
+          <p class="desc">Notas dos checklists de auditoria por unidade, setor e área, com os desvios encontrados.</p></div>
+        <ul class="pend"><li class="info">Use "Nova aba" para tirar print ou gerar a apresentação do painel.</li></ul>
+        <div class="rodape"><span class="obs"></span><a class="btn sec" data-link="qualimetria" target="_blank" rel="noopener">Nova aba</a><a class="btn" data-link="qualimetria" data-visor="Qualimetria">Abrir</a></div>
+      </article>
+      <article class="card" id="c-inspecoes">
+        <div class="cab"><span class="tag">Inspeções · Liderança</span><h3>Inspeções de Segurança</h3>
+          <p class="desc">O que os líderes encontram nas inspeções e a qualidade das respostas, por diretoria e gerência.</p></div>
+        <ul class="pend"><li class="info">Use "Nova aba" para tirar print ou gerar a apresentação do painel.</li></ul>
+        <div class="rodape"><span class="obs"></span><a class="btn sec" data-link="inspecoes" target="_blank" rel="noopener">Nova aba</a><a class="btn" data-link="inspecoes" data-visor="Inspeções de Segurança">Abrir</a></div>
+      </article>
+    </div>
+  </section>
 
   <section class="grupo">
     <h2>Técnicos de Segurança</h2>
@@ -224,6 +256,15 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;font-size:12px;color:v
   </section>
 </main>
 
+<div id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo" hidden>
+  <div class="barra">
+    <h2 id="visor-titulo"></h2>
+    <a id="visor-nova" href="#" target="_blank" rel="noopener">Abrir em nova aba</a>
+    <button id="visor-fechar" type="button">← Voltar ao portal</button>
+  </div>
+  <iframe id="visor-frame" title="Dashboard"></iframe>
+</div>
+
 <footer><span id="rodape">Os números são lidos do Supabase ao abrir esta página.</span> · <a href="https://tkichelewski-web.github.io/guia/" style="color:var(--verde);font-weight:600">Guia de uso do portal</a></footer>
 
 <script>
@@ -241,7 +282,10 @@ const LINKS = {
   emerg:     'https://tkichelewski-web.github.io/equipamentos-emergencia/',
   acid:      'https://tkichelewski-web.github.io/investigacao-acidentes/',
   multas:    'https://tkichelewski-web.github.io/tratamento-multas-ip/',
-  hub:       'https://tkichelewski-web.github.io/Hub-de-Integracao-e-Relatorios/'
+  hub:       'https://tkichelewski-web.github.io/Hub-de-Integracao-e-Relatorios/',
+  // Dashboards
+  qualimetria: 'https://tkichelewski-web.github.io/Qualimetria/',
+  inspecoes:   'https://tkichelewski-web.github.io/Inspecoes/'
 };
 
 // Conexão (mesmo projeto e mesma chave pública do Hub)
@@ -268,6 +312,32 @@ document.querySelectorAll('[data-link]').forEach(a => {
   if (url) { a.href = url; }
   else { a.classList.add('desab'); a.textContent = 'Link a configurar'; a.setAttribute('aria-disabled', 'true'); }
 });
+
+// Visor de dashboards: abre o painel dentro do portal (botão "Abrir")
+function abrirVisor(url, titulo) {
+  $('visor-titulo').textContent = titulo;
+  $('visor-nova').href = url;
+  $('visor-frame').src = url;
+  $('visor').hidden = false;
+  document.body.classList.add('visor-aberto');
+  $('visor-fechar').focus();
+}
+function fecharVisor() {
+  $('visor').hidden = true;
+  $('visor-frame').src = 'about:blank';
+  document.body.classList.remove('visor-aberto');
+}
+document.querySelectorAll('[data-visor]').forEach(a => {
+  a.addEventListener('click', e => {
+    if (!a.href || a.classList.contains('desab')) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // Ctrl+clique abre em outra aba normalmente
+    e.preventDefault();
+    abrirVisor(a.href, a.dataset.visor);
+  });
+});
+$('visor-fechar').onclick = fecharVisor;
+$('visor-nova').addEventListener('click', () => setTimeout(fecharVisor, 300));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('visor').hidden) fecharVisor(); });
 
 // Pinta a lista de pendências de um card. itens: [{ n, txt, tipo: ok|alerta|atencao|neutro }] ou { info }
 function pinta(cardId, itens, obs) {
