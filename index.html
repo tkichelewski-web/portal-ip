@@ -350,6 +350,11 @@ const PAINEIS={
  exames:{nome:'Exames Periódicos',ds:'Exame clínico previsto x realizado por unidade, diretoria, gerência e colaborador, com Excel',url:BASE+'exames/',tag:'Saúde ocupacional'}
 };
 
+// Módulos ainda em implantação: só aparecem para a administradora (por enquanto)
+const SO_ADMIN = { emails: ['tkichelewski@usinasantaadelia.com.br'], modulos: ['acid', 'ocorr', 'multas'] };
+let EMAIL_LOGADO = '';
+const podeVer = k => !SO_ADMIN.modulos.includes(k) || SO_ADMIN.emails.includes(EMAIL_LOGADO);
+
 const PROCS=['Acidentes','Emergência','Liderança','Comitês de SSMA','Meio Ambiente','Apuração e relatórios'];
 
 const LINKS = {
@@ -396,8 +401,8 @@ function pinta(cardId, itens, obs){RES[cardId.replace('c-','')]={itens,obs};rend
 function falhou(cardId, err){console.error(cardId, err);RES[cardId.replace('c-','')]={itens:[],obs:''};render()}
 let M={txt:'',atr:false};
 function render(){
- const L=Object.entries(MOD).filter(([k,m])=>(!M.atr||nAtr(k))&&(!M.txt||(m.nome+' '+m.ds+' '+m.proc).toLowerCase().includes(M.txt)));
- $('mCnt').textContent=`${L.length} de ${Object.keys(MOD).length}`;
+ const L=Object.entries(MOD).filter(([k,m])=>podeVer(k)&&(!M.atr||nAtr(k))&&(!M.txt||(m.nome+' '+m.ds+' '+m.proc).toLowerCase().includes(M.txt)));
+ $('mCnt').textContent=`${L.length} de ${Object.keys(MOD).filter(podeVer).length}`;
  $('tMod').tBodies[0].innerHTML=PROCS.map(g=>{const ls=L.filter(([k,m])=>m.proc===g);if(!ls.length)return '';
   return `<tr class="grp"><td colspan="3">${esc(g)}</td></tr>`+ls.map(([k,m])=>{const n=nAtr(k);
    const tip=atrItens(k).map(x=>x.n+' · '+x.txt).join('\n');
@@ -701,6 +706,7 @@ async function aposLogin(user) {
   }
   const voltar = destinoVoltar();
   if (voltar) { location.replace(voltar); return; }
+  EMAIL_LOGADO = String(user.email || '').toLowerCase();
   mostraUsuario(usr, user);
   $('tela-login').remove();
   document.body.classList.remove('bloqueado');
@@ -743,7 +749,7 @@ async function init() {
     pendMA(safra).catch(e => falhou('c-ma', e)),
     pendComites(safra).catch(e => falhou('c-comites', e)),
     pendEmerg(safra).catch(e => falhou('c-emerg', e)),
-    pendAcid(safra).catch(e => falhou('c-acid', e)),
+    (podeVer('acid') ? pendAcid(safra) : Promise.resolve()).catch(e => falhou('c-acid', e)),
     pendHub(safra).catch(e => falhou('c-hub', e))
   ]);
   $('p-lido').textContent = `Lido às ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
